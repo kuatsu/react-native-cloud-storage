@@ -47,7 +47,7 @@ export const useCloudKV = <T = string>(key: string, options?: UseCloudKVOptions<
       options?.serializer ?? {
         parse: (raw) => raw as T,
         stringify: (nextValue) => {
-          if (typeof nextValue !== 'string') throw new Error('A serializer is required for non-string values.');
+          if (typeof nextValue !== 'string') throw new TypeError('A serializer is required for non-string values.');
           return nextValue;
         },
       },
