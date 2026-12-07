@@ -27,7 +27,7 @@
     "@types/node": "^25.9.12",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
-    "oxfmt": "^0.80.0",
+    "oxfmt": "^0.81.0",
     "postcss": "8.5.34",
     "react-native-cloud-storage": "workspace:*",
     "tailwindcss": "4.3.5",
