@@ -169,6 +169,7 @@ final class ICloudMetadataQuery {
   private let query: NSMetadataQuery
   private let queue = OperationQueue()
   private let completion = DispatchSemaphore(value: 0)
+  private let resultLock = NSLock()
   private var result: Result<[URL], Error>?
 
   init(query: NSMetadataQuery = NSMetadataQuery()) {
@@ -179,27 +180,42 @@ final class ICloudMetadataQuery {
     query.predicate = NSPredicate(format: "%K LIKE %@", NSMetadataItemFSNameKey, "*")
   }
 
+  private func setResult(_ value: Result<[URL], Error>) {
+    resultLock.lock()
+    result = value
+    resultLock.unlock()
+    completion.signal()
+  }
+
+  private func takeResult() -> Result<[URL], Error>? {
+    resultLock.lock()
+    defer { resultLock.unlock() }
+    return result
+  }
+
   func gather(timeout: TimeInterval = 30) throws -> [URL] {
     let observer = NotificationCenter.default.addObserver(forName: .NSMetadataQueryDidFinishGathering, object: query, queue: queue) { [self] _ in
       query.disableUpdates()
-      result = .success(query.results.compactMap { ($0 as? NSMetadataItem)?.value(forAttribute: NSMetadataItemURLKey) as? URL })
-      completion.signal()
+      setResult(.success(query.results.compactMap { ($0 as? NSMetadataItem)?.value(forAttribute: NSMetadataItemURLKey) as? URL }))
     }
     defer {
-      queue.addOperations([BlockOperation { [self] in
-        query.stop()
-        NotificationCenter.default.removeObserver(observer)
-      }], waitUntilFinished: true)
+      NotificationCenter.default.removeObserver(observer)
+      // NSMetadataQuery must be stopped on a thread that runs a run loop, like it was started.
+      DispatchQueue.main.async { [query] in query.stop() }
     }
-    queue.addOperation { [self] in
+    // NSMetadataQuery needs a run loop to gather, which the private operation queue does not have.
+    // Start it on the main thread; results are still delivered on `queue`.
+    DispatchQueue.main.async { [self] in
       if !query.start() {
-        result = .failure(CloudStorageError.unknown(message: "Could not start the iCloud metadata query"))
-        completion.signal()
+        setResult(.failure(CloudStorageError.unknown(message: "Could not start the iCloud metadata query")))
       }
     }
     guard completion.wait(timeout: .now() + timeout) == .success else {
       throw CloudStorageError.networkError(message: "The iCloud metadata query timed out")
     }
-    return try result!.get()
+    guard let outcome = takeResult() else {
+      throw CloudStorageError.unknown(message: "The iCloud metadata query finished without a result")
+    }
+    return try outcome.get()
   }
 }
