@@ -12,7 +12,7 @@
     "clean": "rm -rf .next .source content/docs/api"
   },
   "dependencies": {
-    "fumadocs-core": "16.20.4",
+    "fumadocs-core": "17.0.1",
     "fumadocs-mdx": "15.6.4",
     "fumadocs-ui": "16.20.4",
     "lucide-react": "^1.89.0",
