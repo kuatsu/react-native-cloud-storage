@@ -14,7 +14,7 @@
   "dependencies": {
     "fumadocs-core": "16.20.4",
     "fumadocs-mdx": "15.6.4",
-    "fumadocs-ui": "16.20.4",
+    "fumadocs-ui": "17.0.1",
     "lucide-react": "^1.89.0",
     "next": "16.5.1",
     "react": "19.3.0",
